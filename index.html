@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NurMed | Smart Consultation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #0052cc; --primary-light: #e6efff; --success: #36b37e; --text-main: #172b4d; --text-sub: #6b778c; --white: #ffffff; --border: #dfe1e6; }
+        body { font-family: 'Inter', sans-serif; margin: 0; padding: 15px; color: var(--text-main); background: #000; overflow-x: hidden; }
+        .image-wrapper { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background-image: url('https://ddi-dev.com/uploads/telemedicine-app-platform.jpg'); background-size: cover; background-position: center; filter: brightness(0.8); }
+        .container { max-width: 480px; margin: 10px auto; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(15px); padding: 24px; border-radius: 28px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.3); position: relative; }
+        .hidden { display: none !important; }
+        .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.85); z-index: 100; display: flex; align-items: center; justify-content: center; transition: opacity 0.3s ease; opacity: 1; }
+        .modal-overlay.hidden { opacity: 0; pointer-events: none; }
+        .profile-card { background: white; width: 90%; max-width: 400px; padding: 25px; border-radius: 28px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); max-height: 90vh; overflow-y: auto; }
+        .btn-account { background: var(--primary-light); color: var(--primary); border: 1px solid var(--primary); padding: 12px; border-radius: 14px; font-weight: 700; font-size: 13px; cursor: pointer; margin-top: 15px; width: 100%; display: block; text-align: center; }
+        .stepper { display: flex; justify-content: space-between; margin-bottom: 30px; position: relative; }
+        .stepper::before { content: ""; position: absolute; top: 18px; left: 15%; right: 15%; height: 2px; background: var(--border); z-index: 1; }
+        .step { position: relative; z-index: 2; text-align: center; flex: 1; }
+        .step-icon { width: 36px; height: 36px; background: var(--white); border: 2px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; font-weight: 600; color: var(--text-sub); }
+        .step.active .step-icon { background: var(--primary); border-color: var(--primary); color: var(--white); }
+        .clinic-card { border: 1px solid var(--border); border-radius: 20px; padding: 18px; margin-bottom: 15px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: white; }
+        .clinic-name-container { display: flex; flex-direction: column; gap: 2px; }
+        .clinic-main-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--text-main); }
+        .clinic-sub-title { margin: 0; font-size: 13px; color: var(--text-sub); font-weight: 500; }
+        .clinic-doctor { margin: 4px 0 0 0; font-size: 12px; color: var(--text-sub); }
+        .calendar-table { width: 100%; text-align: center; border-collapse: separate; border-spacing: 2px; }
+        .calendar-table th { font-size: 11px; color: var(--text-sub); }
+        .calendar-table td { padding: 10px 0; cursor: pointer; font-weight: 600; border-radius: 12px; font-size: 14px; }
+        .calendar-table td.selected-day { background: var(--primary) !important; color: var(--white) !important; }
+        .past-date { color: #d0d5dd; cursor: not-allowed; }
+        .time-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 15px 0; }
+        .slot { padding: 8px 4px; border: 1.5px solid var(--success); color: var(--success); border-radius: 12px; font-weight: 700; cursor: pointer; text-align: center; font-size: 13px; background: white; }
+        .slot-selected { background: var(--success) !important; color: var(--white) !important; }
+        .slot-past { background: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #94a3b8 !important; cursor: not-allowed !important; }
+        .slot-full { background: #fee2e2 !important; border-color: #fca5a5 !important; color: #991b1b !important; cursor: not-allowed !important; }
+        .slot-count { display: block; font-size: 9px; font-weight: 400; opacity: 0.8; }
+        input, textarea { width: 100%; padding: 14px; margin: 8px 0; border: 1px solid var(--border); border-radius: 14px; font-size: 14px; box-sizing: border-box; }
+        .btn-next { background: var(--primary); color: var(--white); border: none; padding: 16px; border-radius: 16px; width: 100%; font-weight: 700; cursor: pointer; margin-top: 10px; }
+        .btn-next:disabled { opacity: 0.6; cursor: not-allowed; }
+        .star-rating { display: flex; flex-direction: row-reverse; justify-content: center; gap: 8px; margin: 5px 0; }
+        .star-rating input { display: none; }
+        .star-rating label { font-size: 32px; color: #dfe1e6; cursor: pointer; transition: color 0.2s; }
+        .star-rating input:checked ~ label, .star-rating label:hover, .star-rating label:hover ~ label { color: #ffc107; }
+        .radio-group { display: flex; gap: 10px; margin: 10px 0; }
+        .radio-container { flex: 1; cursor: pointer; text-align: center; }
+        .radio-container input { display: none; }
+        .radio-box { display: block; padding: 12px; border: 1.5px solid var(--border); border-radius: 12px; font-weight: 600; background: white; font-size: 13px; }
+        .radio-container input:checked + .radio-box { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+    </style>
+</head>
+<body onload="initApp()">
+
+<div class="image-wrapper"></div>
+
+<div id="profileModal" class="modal-overlay hidden">
+    <div class="profile-card">
+        <h3 style="margin-top:0; color:var(--primary); text-align: center;">Profil Pesakit</h3>
+        <input type="text" id="pName" placeholder="Nama Penuh">
+        <input type="text" id="pIC" placeholder="No. Kad Pengenalan">
+        <input type="tel" id="pPhone" placeholder="No. WhatsApp">
+        <textarea id="pAddress" rows="3" placeholder="Alamat Penuh Rumah"></textarea>
+        
+        <div style="font-size: 11px; color: #6b778c; margin: 15px 0; padding: 10px; background: #f8f9fa; border-radius: 8px; line-height: 1.4;">
+            <input type="checkbox" id="consentCheck" style="width: auto; margin: 0 5px 0 0; vertical-align: middle;">
+            Saya membenarkan data peribadi ini dikongsi untuk kegunaan <b>Klinik Sridheer</b> sahaja.
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 10px;">
+            <button class="btn-next" onclick="saveAkaun()" style="flex: 2; margin-top:0;">Simpan</button>
+            <button class="btn-next" onclick="resetAkaun()" style="flex: 1; background:#fee2e2; color:#b91c1c; font-size:12px; margin-top:0;">Reset</button>
+        </div>
+        <button class="btn-next" onclick="toggleModal(false)" style="background:#f0f0f0; color:#333; margin-top: 10px; padding: 10px;">Tutup</button>
+    </div>
+</div>
+
+<div class="container">
+    <div style="text-align: center; margin-bottom: 20px;">
+        <h2 style="color: var(--primary); margin: 0; font-weight: 800;">NurMed Kulim</h2>
+        <p style="font-size: 12px; color: var(--text-sub);">Digital Telemedicine Consultation</p>
+        <div id="welcomeUser" class="hidden" style="background:var(--primary-light); color:var(--primary); font-size:11px; padding:4px 12px; border-radius:20px; display:inline-block; font-weight:700; margin-top:8px;">Akaun: <span id="savedName"></span></div>
+    </div>
+
+    <div class="stepper" id="stepper-ui">
+        <div class="step active" id="s1"><div class="step-icon">1</div></div>
+        <div class="step" id="s2"><div class="step-icon">2</div></div>
+        <div class="step" id="s3"><div class="step-icon">3</div></div>
+    </div>
+
+    <div id="page1">
+        <div class="clinic-card" onclick="goToStep2('Klinik Sridheer 16 JAM (Kumpulan Klinik Joe Fernandez)', 'Dr. Yoga (MD UNIMAS)')">
+            <div class="clinic-name-container">
+                <p class="clinic-main-title">Klinik Sridheer 16 JAM</p>
+                <p class="clinic-sub-title">Kumpulan Klinik Joe Fernandez</p>
+                <p class="clinic-doctor">Dr. Yoga (MD UNIMAS)</p>
+            </div>
+            <span style="color: var(--text-sub);">→</span>
+        </div>
+        <button class="btn-account" onclick="toggleModal(true)">Lihat Maklumat Akaun</button>
+    </div>
+
+    <div id="page2" class="hidden">
+        <div class="nav-header" style="margin-bottom:15px;"><button style="background:none; border:none; color:var(--primary); font-weight:600;" onclick="switchPage('page1', 's1')">❮ Kembali</button></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#f8f9fa; padding:10px; border-radius:12px;">
+            <button onclick="changeMonth(-1)">❮</button><b id="monthYear"></b><button onclick="changeMonth(1)">❯</button>
+        </div>
+        <table class="calendar-table">
+            <thead><tr><th>Isn</th><th>Sel</th><th>Rab</th><th>Kha</th><th>Jum</th><th>Sab</th><th>Aha</th></tr></thead>
+            <tbody id="calDays"></tbody>
+        </table>
+        <div id="slotArea" class="hidden">
+            <p style="text-align:center; font-weight:700; margin-top:20px; font-size:13px; color:var(--primary);">Pilih Masa: <span id="selectedFullDate"></span></p>
+            <div class="time-grid" id="slotGrid"></div>
+            <button class="btn-next" onclick="checkAccountBeforeNext()">Teruskan</button>
+        </div>
+    </div>
+
+    <div id="page3" class="hidden">
+        <div class="nav-header" style="margin-bottom:15px;"><button style="background:none; border:none; color:var(--primary); font-weight:600;" onclick="switchPage('page2', 's2')">❮ Kembali</button></div>
+        <textarea id="symptoms" rows="4" placeholder="Terangkan simptom anda..."></textarea>
+        <div class="radio-group">
+            <label class="radio-container"><input type="radio" name="allergy" value="Tiada" checked onclick="toggleAllergy(false)"><span class="radio-box">Tiada Alahan</span></label>
+            <label class="radio-container"><input type="radio" name="allergy" value="Ada" onclick="toggleAllergy(true)"><span class="radio-box">Ada Alahan</span></label>
+        </div>
+        <div id="allergyInputArea" class="hidden"><input type="text" id="allergyDetail" placeholder="Nama ubat alahan"></div>
+        <button id="btnSubmitBooking" class="btn-next" style="background: var(--success);" onclick="finalSubmit()">SAHKAN TEMPAHAN</button>
+    </div>
+
+    <div id="page4" class="hidden" style="text-align:center;">
+        <div style="background: #e6fcf5; padding: 25px; border-radius: 24px;">
+            <h2 style="color:var(--success);">✅ Berjaya!</h2>
+            <p style="font-size:14px;">Kami akan hubungi anda melalui WhatsApp.</p>
+        </div>
+        <p style="margin-top:15px; font-size:13px;">ID Rujukan: <b id="displayID"></b></p>
+        <div id="reviewArea" style="margin-top:25px; border-top:1px solid #eee; padding-top:20px;">
+            <p style="font-weight:700; font-size:14px; margin-bottom:15px;">Penilaian Anda</p>
+            <p style="font-size:12px; color:var(--text-sub); margin:0;">Rating Klinik</p>
+            <div class="star-rating">
+                <input type="radio" name="reviewKlinik" id="rk5" value="5"><label for="rk5">★</label>
+                <input type="radio" name="reviewKlinik" id="rk4" value="4"><label for="rk4">★</label>
+                <input type="radio" name="reviewKlinik" id="rk3" value="3"><label for="rk3">★</label>
+                <input type="radio" name="reviewKlinik" id="rk2" value="2"><label for="rk2">★</label>
+                <input type="radio" name="reviewKlinik" id="rk1" value="1"><label for="rk1">★</label>
+            </div>
+            <textarea id="commentKlinik" rows="2" placeholder="Komen untuk klinik (pilihan)..." style="margin-bottom:15px; font-size: 12px;"></textarea>
+            <p style="font-size:12px; color:var(--text-sub); margin:10px 0 0 0;">Rating Applikasi</p>
+            <div class="star-rating">
+                <input type="radio" name="reviewApp" id="ra5" value="5"><label for="ra5">★</label>
+                <input type="radio" name="reviewApp" id="ra4" value="4"><label for="ra4">★</label>
+                <input type="radio" name="reviewApp" id="ra3" value="3"><label for="ra3">★</label>
+                <input type="radio" name="reviewApp" id="ra2" value="2"><label for="ra2">★</label>
+                <input type="radio" name="reviewApp" id="ra1" value="1"><label for="ra1">★</label>
+            </div>
+            <textarea id="commentApp" rows="2" placeholder="Komen untuk applikasi (pilihan)..." style="font-size: 12px;"></textarea>
+            <button class="btn-next" id="btnRating" onclick="submitRating()" style="background:var(--primary); margin-top:15px;">Hantar Penilaian</button>
+        </div>
+        <button class="btn-next" onclick="location.reload()" style="background:#f0f0f0; color:#333; margin-top:20px;">Selesai</button>
+    </div>
+</div>
+
+<script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwwC7QkfErJiIFj4kfMMQBhuDUbJQ7BJ_ipZ5VeRyxPp32tYvu_8LqoD-O6DzjzkA5XIw/exec";
+    const MAX_LIMIT = 10;
+    let jadualData = [];
+    let curDate = new Date(), selectedDateStr = '', currentSelectedDayName = '', currentSelectedSlot = '', selClinic = '', selDocName = '', savedRefID = '';
+
+    function initApp() { loadSavedData(); fetchRules(); setInterval(fetchRules, 5000); }
+
+    async function fetchRules() {
+        try {
+            const res = await fetch(API_URL + "?type=getJadual&t=" + new Date().getTime());
+            const data = await res.json();
+            if(data) { jadualData = data; localStorage.setItem('cached_jadual', JSON.stringify(jadualData)); if(currentSelectedDayName) updateSlotsUI(); }
+        } catch(e) { jadualData = JSON.parse(localStorage.getItem('cached_jadual')) || []; }
+    }
+
+    function loadSavedData() {
+        const saved = localStorage.getItem('nurmed_user');
+        if(saved) {
+            const u = JSON.parse(saved);
+            document.getElementById('pName').value = u.name || '';
+            document.getElementById('pIC').value = u.ic || '';
+            document.getElementById('pPhone').value = u.phone || '';
+            document.getElementById('pAddress').value = u.address || '';
+            if(u.name) { document.getElementById('savedName').innerText = u.name.split(' ')[0]; document.getElementById('welcomeUser').classList.remove('hidden'); }
+        }
+    }
+
+    function saveAkaun() {
+        if(!document.getElementById('consentCheck').checked) { alert("Sila tandakan kotak persetujuan data sebelum menyimpan."); return; }
+        const n = document.getElementById('pName').value, i = document.getElementById('pIC').value, p = document.getElementById('pPhone').value, a = document.getElementById('pAddress').value;
+        if(!n || !i || !p || !a) return alert("Sila lengkapkan profil.");
+        localStorage.setItem('nurmed_user', JSON.stringify({name:n, ic:i, phone:p, address:a}));
+        loadSavedData(); toggleModal(false);
+    }
+
+    function resetAkaun() { if(confirm("Hapus data akaun?")) { localStorage.removeItem('nurmed_user'); location.reload(); } }
+    function toggleModal(s) { document.getElementById('profileModal').classList.toggle('hidden', !s); }
+    function toggleAllergy(s) { document.getElementById('allergyInputArea').classList.toggle('hidden', !s); }
+
+    function switchPage(p, s) {
+        document.querySelectorAll('#page1,#page2,#page3,#page4').forEach(pg => pg.classList.add('hidden'));
+        document.getElementById(p).classList.remove('hidden');
+        if(s) { document.querySelectorAll('.step').forEach(st => st.classList.remove('active')); document.getElementById(s).classList.add('active'); }
+    }
+
+    function goToStep2(c, d) { selClinic = c; selDocName = d; switchPage('page2', 's2'); renderCalendar(); }
+    function changeMonth(dir) { curDate.setMonth(curDate.getMonth() + dir); renderCalendar(); }
+
+    function renderCalendar() {
+        const body = document.getElementById('calDays'); body.innerHTML = "";
+        const y = curDate.getFullYear(), m = curDate.getMonth();
+        document.getElementById('monthYear').innerText = new Intl.DateTimeFormat('ms-MY', {month:'long', year:'numeric'}).format(curDate);
+        let firstDay = new Date(y, m, 1).getDay();
+        let adjFirstDay = (firstDay === 0) ? 6 : firstDay - 1;
+        let days = new Date(y, m+1, 0).getDate(), date = 1;
+        for(let i=0; i<6; i++) {
+            let row = document.createElement("tr");
+            for(let j=0; j<7; j++) {
+                let cell = document.createElement("td");
+                if(i===0 && j < adjFirstDay || date > days) cell.innerText = "";
+                else {
+                    let d = new Date(y, m, date); cell.innerText = date;
+                    if(d < new Date().setHours(0,0,0,0)) cell.className = "past-date";
+                    else {
+                        cell.onclick = () => {
+                            document.querySelectorAll('td').forEach(t => t.classList.remove('selected-day'));
+                            cell.classList.add('selected-day');
+                            currentSelectedDayName = new Intl.DateTimeFormat('ms-MY', {weekday:'long'}).format(d);
+                            selectedDateStr = d.toLocaleDateString('ms-MY');
+                            document.getElementById('selectedFullDate').innerText = `${currentSelectedDayName} (${selectedDateStr})`;
+                            updateSlotsUI();
+                        };
+                    }
+                    date++;
+                }
+                row.appendChild(cell);
+            }
+            body.appendChild(row); if(date > days) break;
+        }
+    }
+
+    function updateSlotsUI() {
+        const grid = document.getElementById('slotGrid');
+        const match = jadualData.find(item => item.hari.trim().toLowerCase() === currentSelectedDayName.trim().toLowerCase());
+        document.getElementById('slotArea').classList.remove('hidden'); 
+        grid.innerHTML = "";
+        if(!match || !match.slot_masa || match.slot_masa.trim() === "") { grid.innerHTML = "<div style='width:100%; text-align:center; padding:15px; color:#6b778c; font-size:14px; font-weight:600;'>Tiada Slot Harini</div>"; return; }
+        const skrg = new Date();
+        const isToday = (selectedDateStr === skrg.toLocaleDateString('ms-MY'));
+        match.slot_masa.split(',').forEach(s => {
+            let slot = s.trim(); if(slot === "") return;
+            const count = (match.counts && match.counts[slot]) ? match.counts[slot] : 0;
+            const [h, mi] = slot.split(':').map(Number);
+            const slotTime = new Date(skrg); slotTime.setHours(h, mi, 0, 0);
+            const masaTamat = new Date(slotTime.getTime() + 60 * 60000); 
+            const sudahLepas = isToday && (skrg >= masaTamat);
+            const penuh = count >= MAX_LIMIT;
+            let btn = document.createElement('button');
+            if(sudahLepas) { btn.className="slot slot-past"; btn.innerHTML=`${slot}<span class="slot-count">TAMAT</span>`; }
+            else if(penuh) { btn.className="slot slot-full"; btn.innerHTML=`${slot}<span class="slot-count">PENUH</span>`; }
+            else { btn.className = "slot" + (currentSelectedSlot === slot ? " slot-selected" : ""); btn.innerHTML = `${slot}<span class="slot-count">${count}/${MAX_LIMIT}</span>`; btn.onclick = () => { currentSelectedSlot = slot; updateSlotsUI(); }; }
+            grid.appendChild(btn);
+        });
+        if(grid.innerHTML === "") grid.innerHTML = "<div style='width:100%; text-align:center; padding:15px; color:#6b778c; font-size:14px; font-weight:600;'>Tiada Slot Harini</div>";
+    }
+
+    function checkAccountBeforeNext() {
+        const saved = localStorage.getItem('nurmed_user');
+        if(!saved) { alert("Sila isi profil akaun."); toggleModal(true); }
+        else if(!currentSelectedSlot) alert("Sila pilih masa temujanji.");
+        else switchPage('page3', 's3');
+    }
+
+    async function finalSubmit() {
+        const simptom = document.getElementById('symptoms').value;
+        if (!simptom) { alert("Sila isi simptom anda."); return; }
+        const btn = document.getElementById('btnSubmitBooking');
+        btn.disabled = true; btn.innerText = "Menghantar...";
+        try {
+            savedRefID = `#NM-${Math.floor(1000 + Math.random() * 9000)}`;
+            const u = JSON.parse(localStorage.getItem('nurmed_user'));
+            const payload = {
+                action: "submitBooking", 
+                idRujukan: savedRefID, klinik: selClinic, doktor: selDocName,
+                nama: u.name, ic: u.ic, telefon: u.phone, alamat: u.address,
+                masa: `${selectedDateStr} (${currentSelectedSlot})`,
+                simptom: simptom,
+                alahan: document.getElementById('allergyDetail').value || "Tiada",
+                linkMeet: "https://meet.jit.si/NurMed-" + savedRefID.replace('#',''),
+                consent: document.getElementById('consentCheck').checked ? "Ya" : "Tidak"
+            };
+
+            // MODIFIED: Hantar ke Netlify Function (Bukan terus ke Google Script)
+            const response = await fetch("/.netlify/functions/encrypt", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                document.getElementById('displayID').innerText = savedRefID;
+                switchPage('page4');
+            } else {
+                throw new Error("Gagal menghantar");
+            }
+        } catch (error) { 
+            alert("Ralat penghantaran. Cuba lagi."); 
+            btn.disabled = false; 
+            btn.innerText = "SAHKAN TEMPAHAN"; 
+        }
+    }
+
+    async function submitRating() {
+        const rKlinik = document.querySelector('input[name="reviewKlinik"]:checked')?.value;
+        const rApp = document.querySelector('input[name="reviewApp"]:checked')?.value;
+        const cKlinik = document.getElementById('commentKlinik').value;
+        const cApp = document.getElementById('commentApp').value;
+        if(!rKlinik || !rApp) return alert("Sila beri rating!");
+        const btn = document.getElementById('btnRating');
+        btn.innerText = "Menghantar..."; btn.disabled = true;
+        const dataKlinik = rKlinik + (cKlinik ? " - " + cKlinik : "");
+        const dataApp = rApp + (cApp ? " - " + cApp : "");
+        try {
+            await fetch(API_URL, {
+                method: 'POST', mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: "submitReview", idRujukan: savedRefID, reviewKlinik: dataKlinik, reviewApp: dataApp })
+            });
+            document.getElementById('reviewArea').innerHTML = "<div style='background:#e6fcf5; padding:15px; border-radius:15px;'><p style='color:var(--success); font-weight:700; margin:0;'>Penilaian Berjaya! ❤️</p></div>";
+        } catch (e) { alert("Ralat. Cuba lagi."); btn.innerText = "Hantar Penilaian"; btn.disabled = false; }
+    }
+</script>
+</body>
+</html>
